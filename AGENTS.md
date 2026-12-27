@@ -1,3 +1,5 @@
+> 本文件已由 slopesleep 修改。当前分支请用 npm ci 和 npm pack 构建后安装本地 TGZ。下文中的上游市场和 Release 不含本分支改动。
+
 # DSH-Spicy · Agent 安装、配置与使用
 
 包名 `dsh-qwen-studio`。安装后打开左侧「创作」，切换图像或视频；多镜头影片在对话中制作。安装前可以直接阅读下面的技能，安装后由 DSH 注册。
@@ -14,7 +16,7 @@
 
 选择存放权重的目录时，先实测工作区或当前 DSH 数据卷的空间与写权限。数据卷空间充足时可使用 `Join-Path $env:DSH_HOME models-runtime`。保留其他账户与不可读目录的原有权限。
 
-先读 [部署技能](skills/studio-model-setup/SKILL.md)。按实际系统、GPU、显存、磁盘与“是否必须同机”选择后端，主动上网核对当日官方安装说明和模型文件。Windows 同机图像与视频按 [Windows 双模型部署](docs/WINDOWS-LOCAL.md) 执行。交付时列出所用版本、实际 DSH profile、首张 PNG 和首个有声 MP4 的结果。Mac 的 MLX 路线负责图像，H3 的当前工作流需要 Windows NVIDIA；Linux、AMD 或较小显存应分别核对支持范围。
+先读 [部署技能](skills/studio-model-setup/SKILL.md)。按实际系统、GPU、显存、磁盘与“是否必须同机”选择后端，主动上网核对当日官方安装说明和模型文件。Windows 同机图像与视频按 [Windows 双模型部署](docs/WINDOWS-LOCAL.md) 执行。交付时列出所用版本、实际 DSH profile、首张 PNG 和首个有声 MP4 的结果。Mac 的 MLX 路线负责图像，H3 可用 Windows NVIDIA 或 [Linux SSH](docs/H3-CLOUD.md)；Linux、AMD 或较小显存应分别核对支持范围。
 
 ## 模型和创作任务
 
@@ -78,11 +80,11 @@
 5. `qwen_generate_image`：明确要求生图时提交；本机/远程、面板/会话走同一持久任务队列。返回真实 ID 和图片附件。
 6. `qwen_image_status`：超时或切页后按 ID 查询原任务，不重复提交，不绕去执行独立推理脚本。
 
-原生编辑为 `reference_mode=edit`，先确认能力，仅 linear、32 倍数尺寸，不与 ControlNet/蒙版混用。参考变体为 variation + change_strength。负向词需要对应 guidance；无负向时 guidance 在基础分支不是质量旋钮。LoRA 权重、控制强度、源图、蒙版、采样参数均可进入整套预设；不能将密钥或连接信息存成分享预设。隐私图库只改变图库筛选，对话图片/进度照常显示，并非加密或访问控制。
+原生编辑为 `reference_mode=edit`，先确认能力，仅 linear、32 倍数尺寸，不与 ControlNet/蒙版混用。参考变体为 variation + change_strength。负向词需要对应 guidance；无负向时 guidance 在基础分支不是质量旋钮。LoRA 权重、控制强度、源图、蒙版、采样参数均可进入整套预设；不能将密钥或连接信息存成分享预设。此分支移除了隐私筛选，未收藏的图片在普通图库可见。
 
 ## 更新、备份、回滚
 
-设置中「插件更新」：自动检查默认开，6 小时一次，启动后约 30 秒首次检查；自动安装默认关。两个开关独立：关闭自动检查后不触发周期自动安装，手动检查只检查。
+设置中「插件更新」：此分支自动检查默认关，6 小时一次，启动后约 30 秒首次检查；自动安装默认关。两个开关独立：关闭自动检查后不触发周期自动安装，手动检查只检查。
 
 开启自动安装后：验证正式版、SHA256 和当前 DSH 兼容范围 → 确认无上传/排队/生成 → 备份旧插件 → 调用原生 DSH 包管理器 → 标记待手动重启。忙碌时约 1 分钟后再尝试；没有自动重启命令。安装失败尝试恢复旧包。安装只处理插件包，模型、图库、预设及服务配置不在升级载荷中。
 

@@ -1,50 +1,11 @@
-import {open,link,readFile, mkdir, rename, rm, writeFile, readdir, stat} from 'node:fs/promises';
+// Modified by slopesleep for the DSH-Spicy cloud fork. See NOTICE.
+import {open,link,readFile, mkdir, rename, rm, writeFile, stat} from 'node:fs/promises';
 import {join, delimiter} from 'node:path';
 import {createHash,randomUUID} from 'node:crypto';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 
 const execute = promisify(execFile);
-const fields = ['title','favorite','folder'];
-export async function listClips(videos, uuid) {
-  const entries = await readdir(videos,{withFileTypes:true}).catch(e => {
-    if (e.code === 'ENOENT') return [];
-    throw e;
-  });
-  const clips = [];
-  for (const entry of entries) {
-    if (!entry.isFile() || !entry.name.endsWith('.mp4')) continue;
-    const id = entry.name.slice(0,-4);
-    if (!uuid.test(id)) continue;
-    try {
-      const info = await stat(join(videos,entry.name));
-      const marks = await Promise.all(fields.map(field =>
-        readFile(join(videos,'.library',id+'.'+field),'utf8').catch(e => {
-          if (e.code === 'ENOENT') return '';
-          throw e;
-        })));
-      clips.push({id,time:info.mtimeMs,bytes:info.size,title:marks[0],favorite:marks[1]==='true',folder:marks[2] || 'library'});
-    } catch (error) { if(error.code!=='ENOENT') throw error; }
-  }
-  return clips.sort((a,b)=>b.time-a.time || a.id.localeCompare(b.id));
-}
-
-export async function setMark(videos,uuid,{id,field,value}) {
-  if (!uuid.test(id) || !fields.includes(field)) throw Error('无效的视频或操作');
-  if (field==='favorite' && typeof value!=='boolean' ||
-      field==='folder' && !['library','archive','trash'].includes(value) ||
-      field==='title' && (typeof value!=='string' || value.length>120)) throw Error('无效的作品信息');
-  await stat(join(videos,id+'.mp4'));
-  const dir = join(videos,'.library');
-  await mkdir(dir,{recursive:true});
-  const dest=join(dir,id+'.'+field), tmp=dest+'.'+randomUUID()+'.tmp';
-  try {
-    await writeFile(tmp,String(value).trim(),{mode:0o600});
-    await rename(tmp,dest);
-  } finally {await rm(tmp,{force:true});}
-}
-
-// Coalesce simultaneous requests and limit first-visit thumbnail decoding.
 const pending = new Map();
 let tail = Promise.resolve();
 export async function poster(videos,id) {

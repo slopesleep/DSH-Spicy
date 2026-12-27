@@ -1,4 +1,7 @@
+<!-- Modified by slopesleep for the DSH-Spicy cloud fork. See NOTICE. -->
 # MiniMax H3 单镜与多镜头部署
+
+远端为 Linux 时请按 [云端视频部署指南](H3-CLOUD.md) 配置。下文为 Windows 方式。
 
 ## 在 Windows GPU 机器上准备单镜推理
 
@@ -43,7 +46,7 @@ hf download Comfy-Org/MiniMax-H3 diffusion_models/minimax_h3_ref2va_pruned_int8_
 }
 ```
 
-在 DSH 机器先验证 `ssh -o BatchMode=yes my-video-gpu hostname`。远端需要 Windows OpenSSH 和 cmd.exe。同机 Windows GPU 把 transport 改为 local，移除 sshHost。worker 可填写已有 outputDir、stateDir、startupTask；留空 startupTask 时手动启动 ComfyUI。选择有空闲显存的 GPU，避免同时跑 Qwen。其余连接字段和视频库见 [视频工具说明](VIDEO.md)。若 DSH 在 Mac/Linux、GPU 在另一台 Windows，上述配置放在 DSH 机器，示例中的 D 盘路径仍指 GPU 机器。
+在 DSH 机器先验证 `ssh -o BatchMode=yes my-video-gpu hostname`。远端需要 Windows OpenSSH 和 cmd.exe。同机 Windows GPU 把 transport 改为 local，移除 sshHost。worker 可填写已有 outputDir、stateDir、startupTask；留空 startupTask 时手动启动 ComfyUI。选择有空闲显存的 GPU，避免同时跑 Qwen。其余连接字段和播放功能见 [视频工具说明](VIDEO.md)。若 DSH 在 Mac/Linux、GPU 在另一台 Windows，上述配置放在 DSH 机器，示例中的 D 盘路径仍指 GPU 机器。
 
 ## 长片剪辑与旁白
 

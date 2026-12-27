@@ -1,28 +1,10 @@
-# DSH-Spicy
+# DSH-Spicy · 云端视频分支
 
-## 把这句话发给你的 DSH Agent
+基于 [kingcharleslzy-ai/DSH-Spicy](https://github.com/kingcharleslzy-ai/DSH-Spicy) 的独立修改版。保留 Apache-2.0 许可和原作者、第三方声明，详见 [NOTICE](NOTICE)。此分支把 H3 单镜推理扩展到 Linux SSH，保留 Windows 工作台与本地 Qwen。没有附带云服务、凭据或模型。
 
-在已配置对话模型的 DeepSeek Harness 会话里，复制并发送下面整行：
-
-```text
-帮我装 DSH-Spicy，在本机生图和做视频。https://github.com/kingcharleslzy-ai/DSH-Spicy
-```
-
-在 Windows 11、RTX 4090 D 24 GB 的空白测试会话里，Agent 从这个链接找到教程、安装插件、下载七个权重，并通过 DSH 交付了 512×512 PNG 和 3.04 秒的有声 MP4。测试使用有足够空间的可写工作区，用户按 DSH 提示确认了安装和本机服务权限。基础双模型需要约 57 GB 权重，另需运行环境和缓存空间。[Windows 安装与验收](docs/WINDOWS-LOCAL.md)
-
-<div align="center">
-
-![DSH-Spicy · Image, Video and Film](docs/media/hero.svg)
-
-**完美适配 purge 的 nsfw content creation 插件**
-
-在 DeepSeek Harness 中制作 **NSFW 成人向图像、有声视频和多镜头短片**。从成年虚构角色的一张定妆照开始，用 Qwen Image 2.1 调整造型、光线和构图，再交给 MiniMax H3 拍成有声镜头。创作可以在自己的机器或远程 GPU 上完成。
-
-[![Release](https://img.shields.io/github/v/release/kingcharleslzy-ai/DSH-Spicy)](https://github.com/kingcharleslzy-ai/DSH-Spicy/releases/latest) [![CI](https://github.com/kingcharleslzy-ai/DSH-Spicy/actions/workflows/ci.yml/badge.svg)](https://github.com/kingcharleslzy-ai/DSH-Spicy/actions/workflows/ci.yml)
-
-[下载插件](https://github.com/kingcharleslzy-ai/DSH-Spicy/releases/latest) · [Agent 安装手册](AGENTS.md) · [模型部署技能](skills/studio-model-setup/SKILL.md) · [English](README.en.md)
-
-</div>
+- [Linux SSH 与 GCE 空闲停机](docs/H3-CLOUD.md) · [H3 视频设置](docs/VIDEO.md) · [English](README.en.md)
+- 图像和视频共用预览与参数布局。生成时显示队列、节点步数和耗时。移除隐私筛选和独立视频库，**原来未收藏的普通图片会出现在全部作品中**。不会删除已有媒体。
+- 此分支的包名与上游一致。安装前备份原插件和配置，勿同时加载两个同名插件。上游市场安装包不包含这些修改。
 
 ## NSFW 创作可以做什么
 
@@ -34,13 +16,15 @@
 
 ## 安装
 
-DSH **0.2.2-rc.1 或更新版本**。在「插件 → 发现 → 索引源」添加 [本项目市场索引](https://kingcharleslzy-ai.github.io/DSH-Spicy/index.json)，选择 **DSH-Spicy**（安装包 `dsh-qwen-studio`）。也可以从 Release 下载 [预编译 TGZ](https://github.com/kingcharleslzy-ai/DSH-Spicy/releases/latest/download/dsh-qwen-studio.tgz)，与 [SHA256SUMS.txt](https://github.com/kingcharleslzy-ai/DSH-Spicy/releases/latest/download/SHA256SUMS.txt) 中同名文件核对，再从实际 profile 安装。桌面版可用插件管理器，CLI 示例：
+在仓库根目录使用 Node.js 22 或更新版本和 npm 构建。插件默认沿用原安装的数据目录。上游的 Windows 实测结果仅供参考。
 
 ```sh
-dsh plugin --profile desktop add /absolute/path/to/dsh-qwen-studio.tgz
+npm ci
+npm pack
+dsh plugin --profile desktop add ./dsh-qwen-studio-3.1.4-cloud.1.tgz
 ```
 
-**从 3.0.1 或更早版本升级**：在上面的新市场索引安装一次，或使用 Release 的 TGZ 原位升级。旧版内置更新器校验旧仓库地址；从 3.0.2 起会检查新仓库。已有独立视频或长片插件时，等任务结束，停用旧的 `dsh-h3-video`、`dsh-h3-film-local` 两个 bundle，再重新加载创作插件。图库、预设、视频、角色卡和未完成工程沿用原位置。兼容过渡与回退见 [迁移说明](AGENTS.md#旧插件迁移与回退)。
+安装后按宿主提示重新加载。此分支更新器检查 fork 的正式 Release，新配置默认关闭自动检查和自动安装。独立视频插件与合并包共用工具名，迁移前请先看 [迁移说明](AGENTS.md#旧插件迁移与回退)。
 
 ## 打开左栏「创作」，或直接在对话里说
 
@@ -50,9 +34,8 @@ dsh plugin --profile desktop add /absolute/path/to/dsh-qwen-studio.tgz
 | 拍一个单镜 | 用刚画的杯子做参考，拍 5 秒热气升起的镜头，保留环境声。 | H3 质量档 MP4、对话播放器 |
 | 制作完整影片 | 做一支 60 秒的陶艺短片，人物跨镜一致，配中文旁白。 | 角色卡、分镜工程、逐镜审片、剪辑母版 |
 
-图像页支持 LoRA、ControlNet、蒙版、预设、检索和批量任务；视频页支持 480p / 768p、Turbo / 质量档、1–9 张参考图、收藏、归档和本地播放。参考图用质量档，单镜可请求 1–15 秒。长片由对话 Agent 推进，先审代表镜，完成的母版会进入视频库。
+图像页支持 LoRA、ControlNet、蒙版、预设、检索和批量任务；视频页支持 480p / 768p、Turbo / 质量档、1–9 张参考图、任务进度和本地播放。参考图用质量档，单镜可请求 1–15 秒。长片由对话 Agent 推进，先审代表镜，通过对话交付母版。
 
-![隔离 DSH 实例中的 H3 视频创作页](docs/media/h3-workspace.png)
 
 首次在 Windows NVIDIA 电脑同时部署图像和视频，可从 [Windows 双模型部署与验收](docs/WINDOWS-LOCAL.md) 开始。视频默认进入创作页，[高级设置](docs/VIDEO.md#视频创作的高级设置)可指定画幅、种子和质量档步数。
 
@@ -62,7 +45,7 @@ dsh plugin --profile desktop add /absolute/path/to/dsh-qwen-studio.tgz
 | --- | --- | --- |
 | Apple Silicon Mac 本机 | MFLUX、完整 Qwen checkpoint | [本机图像部署](docs/SETUP.md) |
 | 本机或远程 NVIDIA | Qwen ComfyUI、专用网关、按需 SSH | [图像服务器部署](docs/REMOTE.md) |
-| Windows NVIDIA，本机或 SSH | MiniMax H3、对应权重、ComfyUI、工作流核对 | [视频模型部署](docs/H3-SETUP.md) |
+| Windows 本机或 SSH、Linux SSH | MiniMax H3、对应权重、ComfyUI、工作流核对 | [视频模型部署](docs/H3-SETUP.md) |
 | macOS 剪辑端 + Windows GPU | FFmpeg、工程目录、系统旁白、角色库 | [长片剪辑与旁白](docs/H3-SETUP.md#长片剪辑与旁白) |
 
 插件随包提供工作流、桥接和技能。权重、算力、连接和作品由安装者自行管理。可以只配置要用的功能。
@@ -85,6 +68,6 @@ dsh plugin --profile desktop add /absolute/path/to/dsh-qwen-studio.tgz
 | --- | --- |
 | <img src="docs/media/reference-cup.png" width="275" alt="蓝色陶杯参考照片"> | <img src="docs/media/mlx-native-edit.png" width="275" alt="保留杯形的水彩输出"> |
 
-示例来自此前 Qwen 图像版的本机 MLX 实测。原图与编辑图的署名和 CC BY-SA 条款见 [素材说明](docs/media/CREDITS.md)。[图像操作与参数](docs/SETUP.md) · [单镜与视频库](docs/VIDEO.md) · [历史验证记录](docs/VERIFICATION.md) · [更新记录](CHANGELOG.md)。
+示例来自此前 Qwen 图像版的本机 MLX 实测。原图与编辑图的署名和 CC BY-SA 条款见 [素材说明](docs/media/CREDITS.md)。[图像操作与参数](docs/SETUP.md) · [单镜与成片预览](docs/VIDEO.md) · [历史验证记录](docs/VERIFICATION.md) · [更新记录](CHANGELOG.md)。
 
 开发环境使用 Node 22.19+ 或 24+、Python 3.12。执行 `npm ci --ignore-scripts`、`npm run check`、`npm run check:privacy`、`npm run check:package`。第三方组件归属见 [NOTICE](NOTICE)，模型许可见各模型卡。

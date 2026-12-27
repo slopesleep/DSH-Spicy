@@ -1,3 +1,4 @@
+// Modified by slopesleep for the DSH-Spicy cloud fork. See NOTICE.
 import assert from "node:assert/strict";
 import { runNpm } from "./npm-command.mjs";
 import { readFileSync } from "node:fs";
@@ -22,6 +23,7 @@ for (const file of [
   "backend/score_image.py",
   "AGENTS.md",
   "locale/en.json", "locale/zh.json",
+  "video/progress.js", "video/style.js", "scripts/h3-gce.py",
   "video/index.js", "video/worker.py", "video/workflows/H3-Reference-Quality.json",
   "film/index.js", "film/bridge.py", "film/characters.py", "film/video_pipeline/qa.py",
   "film/requirements.txt", "film/upstream_h3studio/LICENSE", "scripts/check-h3-models.py",
@@ -53,7 +55,7 @@ for (const path of paths) {
     !/\.(?:png|jpe?g|webp|safetensors|gguf|log|tgz|pyc)$/.test(path),
     `Unexpected data file in package: ${path}`,
   );
-  assert(!/(^|\/)(?:film\.json|connection\.json|asset_library\.json|gateway-config\.json|\.env|credentials\.ya?ml)$|\.(?:mp4|webm|aiff|wav|pem|key)$/i.test(path), `Private runtime data: ${path}`);
+  assert(!/(^|\/)(?:film\.json|cloud\.json|connection\.json|asset_library\.json|gateway-config\.json|\.env|credentials\.ya?ml)$|\.(?:mp4|webm|aiff|wav|pem|key)$/i.test(path), `Private runtime data: ${path}`);
   if (/\.(?:js|ts|py|md|json|sh|yml)$/.test(path)) {
     const text = readFileSync(path, "utf8");
     if (path.startsWith("lib/") && path.endsWith(".js")) {
@@ -71,7 +73,7 @@ for (const path of paths) {
 }
 assert.equal(
   pkg.repository.url,
-  "git+https://github.com/kingcharleslzy-ai/DSH-Spicy.git",
+  "git+https://github.com/slopesleep/DSH-Spicy.git",
 );
 assert(
   !pkg.dependencies?.["dsh-image-gen"],

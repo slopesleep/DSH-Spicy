@@ -1,6 +1,7 @@
+// Modified by slopesleep for the DSH-Spicy cloud fork. See NOTICE.
 import { useEffect, useState } from "react";
 import { VideoPage, installVideoPlayers } from "dsh-qwen-studio/video-client";
-import { Images } from "lucide-react";
+import { Images, Clapperboard } from "lucide-react";
 import type {} from "@deepseek-ai/dsh-client-ui-slots";
 import type { Context } from "@deepseek-ai/cordis";
 import type {} from "@deepseek-ai/dsh-client-ui-settings/client";
@@ -18,7 +19,6 @@ import {
   resultDefinition,
   RESULT_KIND,
 } from "./conversation-result.js";
-import { usePrivacyGallery, setPrivacyEnabled } from "./gallery-preferences.js";
 import { PathField } from "./path-field.js";
 import { request } from "./api.js";
 import { Settings, type Scope } from "./settings.js";
@@ -120,12 +120,23 @@ function StudioIcon({ size = 16 }: { size?: number }) {
 }
 function StudioPage() {
   const [mode, setMode] = useState(() => localStorage.getItem("qwen-studio-medium") === "video" ? "video" : "image");
-  return <div style={{height: "100%", display: "flex", flexDirection: "column", minHeight: 0}}>
-    <nav aria-label="创作类型" style={{display: "flex", gap: 6, padding: "max(8px,var(--dsh-frame-top-clearance,0px)) 16px 8px", borderBottom: "1px solid color-mix(in srgb,currentColor 15%,transparent)"}}>
-      {([["image", "图像"], ["video", "视频"]] as const).map(([id, label]) =>
-        <button key={id} aria-pressed={mode === id} onClick={() => { setMode(id); localStorage.setItem("qwen-studio-medium", id); }}
-          style={{cursor: "pointer", borderRadius: 5, padding: "4px 14px", color: mode === id ? "Canvas" : "inherit", background: mode === id ? "CanvasText" : "transparent", border: "1px solid color-mix(in srgb,currentColor 25%,transparent)"}}>{label}</button>)}
+  const [videoOpened, setVideoOpened] = useState(() => mode === "video" || !!localStorage.getItem("dsh-h3-video.pending"));
+  return <div className="q2-shell">
+    <style>{STYLE}</style>
+    <nav aria-label="创作类型" className="q2-medium">
+      <strong>创作</strong>
+      <div>
+        {([["image", "图像", Images], ["video", "视频", Clapperboard]] as const).map(([id, label, Icon]) =>
+          <button key={id} aria-pressed={mode === id} onClick={() => {
+            if (id === "video") setVideoOpened(true);
+            setMode(id);
+            localStorage.setItem("qwen-studio-medium", id);
+          }}><Icon size={16} aria-hidden="true" />{label}</button>)}
+      </div>
     </nav>
-    <div style={{flex: 1, minHeight: 0}}>{mode === "image" ? <Studio /> : <VideoPage />}</div>
+    <div style={{flex: 1, minHeight: 0}} hidden={mode !== "image"}>{mode === "image" && <Studio />}</div>
+    <div style={{flex: 1, minHeight: 0}} hidden={mode !== "video"}>
+      {videoOpened && <VideoPage />}
+    </div>
   </div>;
 }

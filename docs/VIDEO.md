@@ -1,6 +1,7 @@
+<!-- Modified by slopesleep for the DSH-Spicy cloud fork. See NOTICE. -->
 # MiniMax H3 视频工作台
 
-在 DeepSeek Harness 左侧「创作 → 视频」页面或对话中，用自己的 Windows GPU 工作台生成横屏、竖屏或方形有声 MP4。内含四套 ComfyUI API 工作流、DSH 技能 `h3-video` 和取片工具。已对接 DSH Desktop 0.2.2-rc.1。
+在 DeepSeek Harness 左侧「创作 → 视频」页面或对话中，用自己的 Windows 工作台或 [Linux SSH 工作台](H3-CLOUD.md)生成横屏、竖屏或方形有声 MP4。内含四套 ComfyUI API 工作流、DSH 技能 `h3-video` 和取片工具。已对接 DSH Desktop 0.2.2-rc.1。
 
 ## 使用
 
@@ -49,7 +50,7 @@
 }
 ```
 
-- SSH 模式使用客户端已配置的 OpenSSH 别名和密钥，要求 Windows GPU 主机支持无交互 SSH 和 cmd.exe。若 DSH 和 GPU 在同一台 Windows 电脑上，填 `"transport": "local"` 并省略 sshHost。两种模式均需 Windows GPU 工作台的 Python 3.11+ 和 psutil。
+- Windows SSH 模式使用客户端已配置的 OpenSSH 别名和密钥，要求 Windows GPU 主机支持无交互 SSH 和 cmd.exe。若 DSH 和 GPU 在同一台 Windows 电脑上，填 `"transport": "local"` 并省略 sshHost。两种模式均需 Windows GPU 工作台的 Python 3.11+ 和 psutil。
 - 在指定 studioDir 下运行 ComfyUI，监听回环地址，安装支持 MiniMax H3 的节点及对应加载器。四套工作流中的 UNETLoader、CLIPLoader、VAELoader 和 LoraLoaderModelOnly 标明了所需权重文件名。权重由用户按各自许可获取。可查阅 [MiniMax H3](https://github.com/MiniMax-AI/MiniMax-H3) 和 [ComfyUI H3 节点](https://github.com/Comfy-Org/ComfyUI/blob/master/comfy_extras/nodes_minimax_h3.py)。
 - worker.outputDir 可指定 ComfyUI 实际输出根目录；插件使用其中的 dsh-h3-video 子目录。worker.stateDir 可指定持久任务目录（默认 studioDir/user/dsh-h3-video）。迁移已有安装时填写原任务目录和输出根目录，以便继续取回旧任务。
 - 可选 worker.startupTask 指定本机预先创建的 Windows 计划任务名，用于冷启动；省略时先手动启动 ComfyUI。worker.alternatePort 可指定同工作台的备用监听端口。worker.orchestratorPort 可指定独占 GPU 的外部调度器监听端口。
@@ -62,10 +63,10 @@
 参考图 API 图来自 [Comfy-Org 官方模板](https://github.com/Comfy-Org/workflow_templates/blob/main/templates/video_minimax_h3_r2v.json)，使用质量分支、20 步 Euler 和动态图片槽位。上传复用 [dsh-comfyui v0.5.5](https://github.com/fandc520/dsh-comfyui) 的 MIT 客户端，许可证随包提供。私有纯文字预设可放在 DSH 数据目录的 `h3-video/workflows/`，文件名和随包同名预设一致；包升级后继续优先读取。参考图使用独立的质量图。
 
 
-### 视频库和对话播放
+### 视频进度和对话播放
 
-「创作 → 视频」默认打开「创作」，点击「视频库」可浏览作品。已取回本机的 H3 单镜与长片母版自动入库，可搜索、命名、收藏、归档及移入回收站。隐私模式默认打开：主页显示收藏，未收藏的作品在「隐私视频库」。关闭隐私模式可以浏览全部普通作品。以上分类只修改本地标记。封面可通过本机 FFmpeg 生成。
+创作页按任务 ID 显示排队位置、当前节点和耗时。节点报告步数时显示该节点的进度。取回并校验完成后才能预览。清除预览只移除页面关联，不删除文件。
 
-对话生成或取回单镜后，把工具回执的 `playback_markdown` 原样贴入回复即可原位播放。视频库和对话共用本地媒体接口，支持拖动进度、全屏和下载。桌面兼容播放按需读取本机文件。
+对话生成或取回单镜后，把工具回执的 `playback_markdown` 原样贴入回复即可原位播放。创作页和对话共用本地媒体接口，支持拖动进度、全屏和下载。桌面兼容播放按需读取本机文件。
 
-桌面播放器复用本地缓存的 WebM（VP9/Opus）兼容预览。已有对话通过 DSH 的文件交付卡提供 MP4 时，点击「在对话中播放」会通过该会话的文件读取权限导入视频。本地文件也可在视频库选择「导入 MP4」。原片用于下载；播放器与封面缓存保存在本机。对话链接播放器参考 dsh-comfyui 的 MIT inline-media 实现。
+桌面播放器复用本地缓存的 WebM（VP9/Opus）兼容预览。已有对话通过 DSH 的文件交付卡提供 MP4 时，点击「在对话中播放」会通过该会话的文件读取权限导入视频。原片用于下载；播放器与封面缓存保存在本机。对话链接播放器参考 dsh-comfyui 的 MIT inline-media 实现。

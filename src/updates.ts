@@ -1,3 +1,4 @@
+// Modified by slopesleep for the DSH-Spicy cloud fork. See NOTICE.
 /** Verified package updates. Model/gallery/configuration files are never package payloads. */
 import { readFile, writeFile, mkdir, readdir, lstat, rm, realpath, cp, open } from "node:fs/promises";
 import { existsSync, realpathSync } from "node:fs";
@@ -8,12 +9,12 @@ import { gunzipSync } from "node:zlib";
 import { runCommand } from "./commands.js";
 import { satisfies } from "semver";
 import { atomicJSON } from "./storage.js";
-export const REPO = "kingcharleslzy-ai/DSH-Spicy";
+export const REPO = "slopesleep/DSH-Spicy";
 export const PACKAGE = "dsh-qwen-studio";
 export interface UpdatePreferences { autoCheck: boolean; autoInstall: boolean; intervalHours: number }
 export interface UpdateState { checkedAt?: string; availableVersion?: string; hasUpdate?: boolean; error?: string; deferred?: string; pendingVersion?: string; restartRequired?: boolean; backupId?: string }
 export interface Release { version: string; url: string; sha256: string }
-export const defaults: UpdatePreferences = { autoCheck: true, autoInstall: false, intervalHours: 6 };
+export const defaults: UpdatePreferences = { autoCheck: false, autoInstall: false, intervalHours: 6 };
 export function validatePreferences(value: unknown): UpdatePreferences {
   const v = value as UpdatePreferences;
   if (!v || typeof v !== "object" || Array.isArray(v) || Object.keys(v).some(k => !Object.hasOwn(defaults,k)) || typeof v.autoCheck !== "boolean" || typeof v.autoInstall !== "boolean" || !Number.isInteger(v.intervalHours) || v.intervalHours < 1 || v.intervalHours > 168) throw Error("更新设置无效：检查间隔为 1–168 小时，检查与安装为独立开关");

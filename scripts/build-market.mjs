@@ -1,6 +1,7 @@
+// Modified by slopesleep for the DSH-Spicy cloud fork. See NOTICE.
 import {execFileSync} from 'node:child_process';
 import {mkdirSync,writeFileSync,readFileSync,copyFileSync} from 'node:fs';
-const repo='kingcharleslzy-ai/DSH-Spicy';
+const repo='slopesleep/DSH-Spicy';
 const headers={'user-agent':'qwen-studio-market',accept:'application/vnd.github+json'};
 if(process.env.GH_TOKEN)headers.authorization=`Bearer ${process.env.GH_TOKEN}`;
 let releases;

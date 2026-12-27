@@ -1,3 +1,4 @@
+# Modified by slopesleep for the DSH-Spicy cloud fork. See NOTICE.
 import importlib.util
 import io
 import json
@@ -46,7 +47,13 @@ class Inputs(unittest.TestCase):
     def test_input_cannot_escape_managed_folder(self):
         with tempfile.TemporaryDirectory() as tmp:
             directory=Path(tmp);outside=directory/'outside.png';Image.new('RGB',(2,2)).save(outside)
-            asset=directory/'assets/images'/('a'*32);asset.mkdir(parents=True);(asset/'image.png').symlink_to(outside)
+            asset=directory/'assets/images'/('a'*32);asset.mkdir(parents=True)
+            try:
+                (asset/'image.png').symlink_to(outside)
+            except OSError as error:
+                if getattr(error, "winerror", None) == 1314:
+                    self.skipTest("Windows file symlink privilege unavailable")
+                raise
             (asset/'asset.json').write_text(json.dumps(dict(id='a'*32,kind='control')))
             q=w.JobQueue(directory,lambda *args:{})
             try:

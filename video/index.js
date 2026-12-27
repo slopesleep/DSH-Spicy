@@ -1,3 +1,5 @@
+// Modified by slopesleep for the DSH-Spicy cloud fork. See NOTICE.
+import { observe, snapshot, unwatch } from './progress.js';
 import {applyVideoOptions, validateVideoOptions} from './advanced.js';
 import { spawn } from 'node:child_process';
 import { createHash, randomInt, randomUUID } from 'node:crypto';
@@ -15,9 +17,9 @@ const presets = ['turbo480', 'turbo768', 'quality480', 'quality768'];
 const videos = join(dataHome, 'attachments', 'videos', 'h3');
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-async function remote(args, signal) {
+async function remote(args, signal, target) {
   const worker = await readFile(new URL('./worker.py', import.meta.url), 'utf8');
-  const { cmd, argv, worker: config } = await connection();
+  const { cmd, argv, worker: config } = target || await connection();
   const payload = Buffer.from(JSON.stringify({ ...args, config })).toString('base64');
   const source = worker + '\nimport base64\ntry:\n    value = main(json.loads(base64.b64decode("' + payload +
     '")))\n    if value is not None: print(json.dumps(value))\nexcept Exception as exc:\n    sys.exit(ascii(str(exc)))\n';
@@ -46,20 +48,25 @@ async function remote(args, signal) {
 
 async function collect(id, signal, waitMs) {
   if (!uuid.test(id)) throw Error('请输入 H3 返回的完整任务 ID。');
+  const target = await connection();
   const until = Date.now() + waitMs;
   let result;
   do {
-    result = await remote({ op: 'status', id }, signal);
+    result = await remote({ op: 'status', id }, signal, target);
     if (!['running', 'queued'].includes(result.status) || Date.now() >= until) break;
     await sleep(3500, undefined, { signal });
   } while (true);
-  if (result.status !== 'complete') return result;
+  if (['complete','failed'].includes(result.status)) unwatch(id);
+  if (result.status !== 'complete') {
+    const live = snapshot(id);
+    return result.status === 'running' && live ? {...result, progress:live} : result;
+  }
   await mkdir(videos, { recursive: true });
   const path = join(videos, id + '.mp4');
   const verified = bytes => bytes.length === result.bytes && createHash('sha256').update(bytes).digest('hex') === result.sha256;
   const cached = await readFile(path).catch(e => { if (e.code !== 'ENOENT') throw e; });
   if (!cached || !verified(cached)) {
-    const data = await remote({ op: 'download', id }, signal);
+    const data = await remote({ op: 'download', id }, signal, target);
     if (!verified(data)) throw Error('视频传输校验失败，请用同一任务 ID 重试。');
     const tmp = path + '.' + randomUUID() + '.part';
     try {
@@ -77,6 +84,7 @@ function tool(name, description, properties, required, execute) {
     timeoutMs: 300000,
     output: {
       schema: { type: 'object', properties: {
+        position:{type:'integer'}, progress:{type:'object',properties:{stage:{type:'string'},value:{type:'number'},max:{type:'number'}}},
         playback_markdown:{type:'string'}, status: {type: 'string'}, id: {type: 'string'}, path: {type: 'string'}, message: {type: 'string'},
         duration_seconds: {type:'number'}, frames: {type:'integer'}, actual_seconds: {type:'number'},
         reference_images:{type:'array',items:{type:'string'}}, mode:{type:'string'}, preset: {type: 'string'}, seed: {type: 'integer'}, bytes: {type: 'integer'}, port: {type: 'integer'}
@@ -102,21 +110,35 @@ async function submitVideo({prompt, reference_images = [], preset = reference_im
   const [mode, res] = preset.match(/^(turbo|quality)(480|768)$/).slice(1);
   const filename = 'H3-' + (mode === 'turbo' ? 'Turbo' : 'Quality') + '-' + res + 'p-' + (mode === 'turbo' ? 8 : 20) + 'steps.json';
 
+  const target = await connection();
+  async function enqueue(workflow, port) {
+    // Open the event stream before submission. Queue/history polling remains authoritative.
+    const listening = await observe(target, port, id, workflow).catch(() => false);
+    try {
+      const result = await remote({op:'submit', id, port, reference_images, prompt:prompt.trim(),
+        preset, seed, duration_seconds, frames, workflow, observe:listening},signal,target);
+      if (result.status === 'complete' || result.status === 'failed') unwatch(id);
+      return result;
+    } catch (error) {
+      unwatch(id);
+      throw error;
+    }
+  }
   if (reference_images.length) {
     const workflow = JSON.parse(await readFile(new URL('./workflows/H3-Reference-Quality.json',import.meta.url),'utf8'));
     const ref = workflow['136'].inputs;
     ref.width = res === '480' ? 864 : 1344;
     ref.height = Number(res);
     applyVideoOptions(workflow, aspect, steps);
-    const ready = await remote({op:'prepare',id},signal);
+    const ready = await remote({op:'prepare',id},signal,target);
     if (ready.existing) return ready.existing;
-    const images = await uploadReferences(reference_images,ready.port,signal);
+    const images = await uploadReferences(reference_images,ready.port,signal,target);
     images.forEach((image,index) => {
       const key = index === 0 ? '137' : String(200+index);
       workflow[key] = {class_type:'LoadImage',inputs:{image}};
       ref['ref_images.ref_image_'+index] = [key,0];
     });
-    return remote({op:'submit',id,port:ready.port,reference_images,prompt:prompt.trim(),preset,seed,duration_seconds,frames,workflow},signal);
+    return enqueue(workflow, ready.port);
   }
   const override = join(dataHome,'h3-video','workflows',filename);
   const raw = await readFile(override,'utf8').catch(err => {
@@ -125,12 +147,16 @@ async function submitVideo({prompt, reference_images = [], preset = reference_im
   });
   const workflow = JSON.parse(raw);
   applyVideoOptions(workflow, aspect, steps);
-  return remote({ op: 'submit', id, prompt: prompt.trim(), preset, seed, duration_seconds, frames, workflow }, signal);
+  const ready = await remote({op:'prepare',id},signal,target);
+  return ready.existing || enqueue(workflow, ready.port);
 }
 
 export function apply(ctx) {
   ctx.inject(['webServer','attachments'], owner => registerStudio(owner, {
-    videos, uuid, submitVideo, collect, release: () => remote({op:'release'}),
+    videos, uuid, submitVideo, collect, snapshot,
+    target: async () => ({transport:(await connection()).transport}),
+    probe: () => remote({op:'probe'}),
+    release: () => remote({op:'release'}),
   }));
   ctx.tools.register(tool('h3_generate_video',
     '用 MiniMax H3 生成一个有声镜头。480p Turbo 预览用 turbo480，768p 质量档用 quality768。duration_seconds 指定 1–15 秒，默认 5 秒。按返回的任务 ID 继续查询，完成后将 playback_markdown 原样写入最终回复。',

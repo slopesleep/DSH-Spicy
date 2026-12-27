@@ -1,3 +1,4 @@
+// Modified by slopesleep for the DSH-Spicy cloud fork. See NOTICE.
 import { test, expect } from "vitest";
 import {
   mkdtemp,
@@ -126,7 +127,7 @@ test("aborted streams and symlinked resource directories do not leave accepted a
     ).rejects.toThrow("disconnected");
     expect(await readdir(join(dir, "assets/.incoming"))).toEqual([]);
     await rm(join(dir, "assets"), { recursive: true });
-    await symlink(outside, join(dir, "assets"));
+    await symlink(outside, join(dir, "assets"), process.platform === "win32" ? "junction" : "dir");
     await expect(
       importAsset(dir, "", "lora", "style.safetensors", chunks(lora())),
     ).rejects.toThrow("符号链接");

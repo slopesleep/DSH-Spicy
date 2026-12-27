@@ -1,3 +1,4 @@
+// Modified by slopesleep for the DSH-Spicy cloud fork. See NOTICE.
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowUp,
@@ -22,8 +23,6 @@ import { defaultDraft } from "./preset-bar.js";
 import { AdvancedSettings } from "./advanced-settings.js";
 import { ParameterHelp, STEPS_HELP, SEED_HELP } from "./parameter-help.js";
 import {
-  usePrivacyGallery,
-  defaultGallery,
   galleryMatches,
 } from "./gallery-preferences.js";
 import { previewCandidate } from "./preview-follow.js";
@@ -57,7 +56,6 @@ function dispatch(payload: unknown) {
   return submitting;
 }
 export function Studio() {
-  const privacy = usePrivacyGallery();
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const closeAdvanced = useCallback(() => setAdvancedOpen(false), []);
   const [draft, setDraft] = useState<Draft>(readDraft),
@@ -72,7 +70,7 @@ export function Studio() {
   ).length;
   const setView = (value: string) => {
     if (value === "gallery") {
-      setFilter(defaultGallery(privacy));
+      setFilter("all");
       setSelection(new Set());
     }
     localStorage.setItem("qwen-studio-view", value);
@@ -101,7 +99,7 @@ export function Studio() {
     });
   };
   const [query, setQuery] = useState(""),
-    [filter, setFilter] = useState(() => defaultGallery(privacy)),
+    [filter, setFilter] = useState(() => "all"),
     [selection, setSelection] = useState<Set<string>>(new Set()),
     [selecting, setSelecting] = useState(false),
     [detailId, setDetailId] = useState<string | null>(null);
@@ -112,11 +110,6 @@ export function Studio() {
     [retry, setRetry] = useState(Boolean(localStorage.getItem(RECEIPT))),
     [notice, setNotice] = useState(""),
     [connectionError, setConnectionError] = useState("");
-  useEffect(() => {
-    setFilter(defaultGallery(privacy));
-    setSelection(new Set());
-    setDetailId(null);
-  }, [privacy]);
   const dismissed = useRef<Set<string>>(
     new Set(
       (() => {
@@ -320,7 +313,7 @@ export function Studio() {
     running = jobs.filter((j) => active(j) && !j.deleted),
     health = snapshot?.health;
   const visible = jobs.filter((job) =>
-    galleryMatches(job, filter, privacy, query),
+    galleryMatches(job, filter, query),
   );
   const detail = jobs.find((j) => j.id === detailId),
     mode = snapshot?.mode ?? "local",
@@ -366,7 +359,7 @@ export function Studio() {
     <section className="q2 q2-studio" aria-label="图像">
       <style>{STYLE}</style>
       <header className="q2-brand">
-        <h2>图像</h2>
+        <h2>Qwen Image</h2>
         <nav className="q2-nav" aria-label="工作室视图">
           <button
             aria-pressed={view === "gallery"}
@@ -378,7 +371,7 @@ export function Studio() {
             aria-pressed={view === "create"}
             onClick={() => setView("create")}
           >
-            创作
+            生成
           </button>
           {health?.loaded && !health.busy && (!remote || snapshot?.remoteAdvanced) && (
             <button
@@ -640,7 +633,7 @@ export function Studio() {
                 {remote
                   ? "由你配置的远程 Qwen 服务生成"
                   : "本机 Qwen Image · MLX"}{" "}
-                · {privacy ? "默认存入隐私图库" : "自动保存"}
+                · 自动保存
               </p>
               {retry && (
                 <div className="q2-retry">
@@ -705,9 +698,8 @@ export function Studio() {
                 setSelection(new Set());
               }}
             >
-              {!privacy && <option value="all">全部作品</option>}
+              <option value="all">全部作品</option>
               <option value="favorites">收藏</option>
-              {privacy && <option value="private">隐私图库</option>}
               <option value="archived">已归档</option>
               <option value="trash">回收站</option>
             </select>
@@ -721,11 +713,6 @@ export function Studio() {
               {selecting ? "完成" : "选择"}
             </button>
           </div>
-          {privacy && filter === "private" && (
-            <p className="q2-gallery-hint">
-              未收藏的作品只在这里显示。点击星标后，会移入收藏图库。
-            </p>
-          )}
           {selecting && (
             <div className="q2-batch" role="toolbar" aria-label="批量操作">
               <button
@@ -884,18 +871,14 @@ export function Studio() {
                       ? "没有找到这幅画面"
                       : filter === "favorites"
                         ? "还没有收藏"
-                        : filter === "private"
-                          ? "隐私图库是空的"
-                          : "留一点空间给想象"}
+                        : "留一点空间给想象"}
                 </h3>
                 <p>
                   {filter === "trash"
                     ? "删除的图片可以在这里恢复。"
                     : filter === "favorites"
                       ? "点击作品的星标，即可在这里查看。"
-                      : privacy
-                        ? "新生成的作品默认进入隐私图库，收藏后移入普通图库。"
-                        : "从一句描述开始，作品会自动出现在这里。"}
+                      : "从一句描述开始，作品会自动出现在这里。"}
                 </p>
                 {filter !== "trash" && (
                   <button onClick={() => setView("create")}>

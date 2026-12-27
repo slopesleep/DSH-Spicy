@@ -1,3 +1,4 @@
+// Modified by slopesleep for the DSH-Spicy cloud fork. See NOTICE.
 import {test,expect,vi} from 'vitest';
 import {mkdtemp,mkdir,writeFile,readFile,rm,realpath,symlink} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -8,18 +9,18 @@ import {gzipSync} from "node:zlib";
 import {createHash} from 'node:crypto';
 import {UpdateController,PackageInstaller,installedPaths,inspectPackage,defaults,validatePreferences,latestRelease} from '../src/updates.js';
 const exec=promisify(execFile);
-const release={version:'2.13.0',url:'https://github.com/kingcharleslzy-ai/DSH-Spicy/releases/download/v2.13.0/dsh-qwen-studio-2.13.0.tgz',sha256:'0'.repeat(64)};
+const release={version:'2.13.0',url:'https://github.com/slopesleep/DSH-Spicy/releases/download/v2.13.0/dsh-qwen-studio-2.13.0.tgz',sha256:'0'.repeat(64)};
 async function fixture(){return mkdtemp(join(tmpdir(),'qwen-updater-'));}
-test('checks are on, installations off; network checking never starts inference or installs',async()=>{
+test('fork checks and installations default to off; network checking never starts inference or installs',async()=>{
  const dir=await fixture(),install=vi.fn(),guard=vi.fn(async(fn:any)=>fn());
  const c=new UpdateController(dir,'2.12.0',guard,{install,backups:async()=>[],rollback:vi.fn()},async()=>release);
- try{expect((await c.init()).preferences).toEqual(defaults);await c.check(true);expect(install).not.toHaveBeenCalled();expect(guard).not.toHaveBeenCalled();expect(c.snapshot()).toMatchObject({hasUpdate:true,availableVersion:'2.13.0'});await c.preferences({autoCheck:false,autoInstall:true});await c.check(true);expect(install).not.toHaveBeenCalled();expect(()=>validatePreferences({...defaults,intervalHours:0})).toThrow();expect(()=>validatePreferences({...defaults,secret:true})).toThrow();}finally{c.stop();await rm(dir,{recursive:true,force:true});}
+ try{expect((await c.init()).preferences).toEqual(defaults);expect(defaults.autoCheck).toBe(false);await c.preferences({autoCheck:true});await c.check(true);expect(install).not.toHaveBeenCalled();expect(guard).not.toHaveBeenCalled();expect(c.snapshot()).toMatchObject({hasUpdate:true,availableVersion:'2.13.0'});await c.preferences({autoCheck:false,autoInstall:true});await c.check(true);expect(install).not.toHaveBeenCalled();expect(()=>validatePreferences({...defaults,intervalHours:0})).toThrow();expect(()=>validatePreferences({...defaults,secret:true})).toThrow();}finally{c.stop();await rm(dir,{recursive:true,force:true});}
 });
 test('busy tasks defer installation; pending restart prevents repeated installations; settings survive reload',async()=>{
  const dir=await fixture();let busy=true;
  const install=vi.fn(async()=>({pendingVersion:'2.13.0',restartRequired:true,backupId:'test'}));
  const c=new UpdateController(dir,'2.12.0',async fn=>{if(busy)throw Error('任务正在生成，延后');return fn();},{install,backups:async()=>[],rollback:vi.fn()},async()=>release);
- try{await c.init();await c.preferences({autoInstall:true});await c.check(true);expect(install).not.toHaveBeenCalled();expect(c.snapshot().error).toContain('延后');busy=false;await c.check(true);expect(install).toHaveBeenCalledTimes(1);await c.check(true);expect(install).toHaveBeenCalledTimes(1);expect(c.snapshot().restartRequired).toBe(true);c.stop();const next=new UpdateController(dir,'2.13.0',async fn=>fn(),{install,backups:async()=>[],rollback:vi.fn()},async()=>release);await next.init();expect(next.snapshot()).toMatchObject({restartRequired:false,preferences:{autoInstall:true}});next.stop();}finally{c.stop();await rm(dir,{recursive:true,force:true});}
+ try{await c.init();await c.preferences({autoCheck:true, autoInstall:true});await c.check(true);expect(install).not.toHaveBeenCalled();expect(c.snapshot().error).toContain('延后');busy=false;await c.check(true);expect(install).toHaveBeenCalledTimes(1);await c.check(true);expect(install).toHaveBeenCalledTimes(1);expect(c.snapshot().restartRequired).toBe(true);c.stop();const next=new UpdateController(dir,'2.13.0',async fn=>fn(),{install,backups:async()=>[],rollback:vi.fn()},async()=>release);await next.init();expect(next.snapshot()).toMatchObject({restartRequired:false,preferences:{autoInstall:true}});next.stop();}finally{c.stop();await rm(dir,{recursive:true,force:true});}
 });
 test('bad checksums, missing assets and prereleases never install',async()=>{
  const fake=vi.fn(async(url:any)=>new Response(JSON.stringify({tag_name:'v2.13.0',prerelease:true,assets:[]})));
@@ -30,7 +31,7 @@ test('bad checksums, missing assets and prereleases never install',async()=>{
 });
 test('verified installer snapshots, uses profile CLI, preserves user state and can roll back',async()=>{
  const dir=await fixture(),profile=join(dir,'profiles/test'),root=join(profile,'node_modules/dsh-qwen-studio'),stage=join(dir,'staging');
- const pkg=(version:string)=>({name:'dsh-qwen-studio',version,repository:{url:'git+https://github.com/kingcharleslzy-ai/DSH-Spicy.git'},engines:{dsh:'>=0.2.1-rc.1 <0.2.2-0'}});
+ const pkg=(version:string)=>({name:'dsh-qwen-studio',version,repository:{url:'git+https://github.com/slopesleep/DSH-Spicy.git'},engines:{dsh:'>=0.2.1-rc.1 <0.2.2-0'}});
  await mkdir(root,{recursive:true});await writeFile(join(profile,'package.json'),'{}');await writeFile(join(profile,'cordis.patch.yml'),'user settings');await writeFile(join(root,'package.json'),JSON.stringify(pkg('2.12.0')));
  for(const path of ['lib/index.js','lib/client.js','lib/maintenance.js','backend/server.py','skills/qwen-image/SKILL.md','cordis.patch.yml']){await mkdir(join(stage,'package',path,'..'),{recursive:true});await writeFile(join(stage,'package',path),'fixture');}
  await writeFile(join(stage,'package/package.json'),JSON.stringify(pkg('2.13.0')));await exec('tar',['--format=ustar','-czf',join(dir,'new.tgz'),'-C',stage,'package']);const archive=await readFile(join(dir,'new.tgz'));
@@ -55,5 +56,5 @@ test('worker maintenance blocks upload races and new generation after package re
 
 test('native pnpm links stay updateable while external development links are left untouched',async()=>{
  const dir=await fixture(),profile=join(dir,'profiles/test'),link=join(profile,'node_modules/dsh-qwen-studio'),target=join(profile,'node_modules/.pnpm/release/node_modules/dsh-qwen-studio'),external=join(dir,'external/dsh-qwen-studio');
- try{await mkdir(target,{recursive:true});await writeFile(join(profile,'package.json'),'{}');await symlink(target,link);expect(installedPaths(link).packageRoot).toBe(await realpath(target));await rm(link);await mkdir(external,{recursive:true});await symlink(external,link);expect(()=>installedPaths(link)).toThrow('开发源码链接');}finally{await rm(dir,{recursive:true,force:true});}
+ try{await mkdir(target,{recursive:true});await writeFile(join(profile,'package.json'),'{}');await symlink(target,link, process.platform === "win32" ? "junction" : "dir");expect(installedPaths(link).packageRoot).toBe(await realpath(target));await rm(link);await mkdir(external,{recursive:true});await symlink(external,link, process.platform === "win32" ? "junction" : "dir");expect(()=>installedPaths(link)).toThrow('开发源码链接');}finally{await rm(dir,{recursive:true,force:true});}
 });

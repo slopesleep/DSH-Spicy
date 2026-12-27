@@ -1,3 +1,4 @@
+// Modified by slopesleep for the DSH-Spicy cloud fork. See NOTICE.
 import { useEffect, useRef, useState } from "react";
 import type { Config } from "../config.js";
 import type { EffectiveConfig } from "../resolved-config.js";
@@ -7,7 +8,6 @@ import { ParameterHelp } from "./parameter-help.js";
 import { UpdateSettings } from "./update-settings.js";
 import { PathField } from "./path-field.js";
 import { request } from "./api.js";
-import { usePrivacyGallery, setPrivacyEnabled } from "./gallery-preferences.js";
 type Op = { op: "set" | "unset"; path: string[]; value?: unknown };
 export interface Scope {
   getSnapshot(): {
@@ -37,8 +37,7 @@ const rawDefaults: Config = {
   remoteSshPort: 19488,
 };
 export function Settings({ scope }: { scope?: Scope }) {
-  const privacy = usePrivacyGallery(),
-    [snapshot, setSnapshot] = useState(() => scope?.getSnapshot()),
+  const [snapshot, setSnapshot] = useState(() => scope?.getSnapshot()),
     [value, setValue] = useState<Config>(
       () => scope?.getSnapshot().value ?? {},
     ),
@@ -174,21 +173,6 @@ export function Settings({ scope }: { scope?: Scope }) {
         <p className="q2-muted">
           显示解析后的实际配置。默认值随数据目录和运行环境变化，保存不会将未修改的默认值固定下来。
         </p>
-        <section className="q2-privacy-setting">
-          <div>
-            <h3>隐私图库</h3>
-            <p>仅控制图库分类，对话中的图片和进度始终可见。</p>
-          </div>
-          <button
-            role="switch"
-            aria-label="启用隐私图库"
-            aria-checked={privacy}
-            className="q2-switch"
-            onClick={() => {
-              setPrivacyEnabled(!privacy);
-            }}
-          />
-        </section>
         <label>
           运行位置
           <select

@@ -1,3 +1,4 @@
+// Modified by slopesleep for the DSH-Spicy cloud fork. See NOTICE.
 import {spawn} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {readFile, stat} from 'node:fs/promises';
@@ -19,18 +20,24 @@ export function validateIds(ids) {
     throw Error('请传入最多 9 个互不重复的 DSH 图片附件 ID。');
 }
 
-// Tunnel each upload to the same SSH host and port the worker just verified.
-export async function uploadReferences(ids, port, signal) {
-  const {cmd, sshHost} = await connection();
+// Tunnel reference uploads and live progress to the same SSH host and port the worker just verified.
+export async function openEndpoint({cmd,sshHost}, port, signal) {
   let server;
   const peers = new Set();
+  const close = () => {
+    for (const socket of peers) socket.destroy();
+    server?.close();
+  };
   try {
     let localPort = port;
     if (cmd === 'ssh') {
       server = createServer(socket => {
         peers.add(socket);
-        const child = spawn('ssh',['-T','-o','BatchMode=yes','-o','ConnectTimeout=10','-W','127.0.0.1:'+port,sshHost],{stdio:['pipe','pipe','ignore'],signal});
+        const child = spawn('ssh', ['-T','-o','BatchMode=yes','-o','ConnectTimeout=10',
+          '-o','ServerAliveInterval=15','-o','ServerAliveCountMax=3','-W','127.0.0.1:'+port,sshHost],
+          {stdio:['pipe','pipe','ignore'], windowsHide:true, signal});
         const close = () => socket.destroy();
+        child.stdout.on('error',close);
         child.stdin.on('error',close);
         child.on('error',close);
         child.on('close',close);
@@ -42,6 +49,16 @@ export async function uploadReferences(ids, port, signal) {
       await new Promise((resolve,reject) => server.once('error',reject).listen(0,'127.0.0.1',resolve));
       localPort = server.address().port;
     }
+    return {localPort, close};
+  } catch (error) {
+    close();
+    throw error;
+  }
+}
+
+export async function uploadReferences(ids, port, signal, target) {
+  const {localPort, close} = await openEndpoint(target || await connection(), port, signal);
+  try {
     const client = new ComfyUIClient('http://127.0.0.1:'+localPort,undefined,15000,limit);
     const inputs = [];
     for (const id of ids) {
@@ -58,7 +75,6 @@ export async function uploadReferences(ids, port, signal) {
     }
     return inputs;
   } finally {
-    for (const socket of peers) socket.destroy();
-    server?.close();
+    close();
   }
 }

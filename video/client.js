@@ -1,3 +1,6 @@
+// Modified by slopesleep for the DSH-Spicy cloud fork. See NOTICE.
+import {css} from './style.js';
+import {Clapperboard, ImagePlus, Sparkles} from 'lucide-react';
 import {createElement as h, useState, useEffect, useRef} from 'react';
 const base = '/api/h3-video/';
 const pendingKey = 'dsh-h3-video.pending';
@@ -10,39 +13,8 @@ async function api(route, data) {
   if(!response.ok) throw Error(value.error || '请求失败');
   return value;
 }
-const css = `
-  .h3page{box-sizing:border-box;height:100%;overflow:auto;padding:clamp(18px,4vw,54px);padding-top:max(32px,var(--dsh-frame-top-clearance,0px));font-family:"Instrument Sans",sans-serif;font-size:14px;line-height:1.55;color:inherit}
-  .h3page *{box-sizing:border-box}.h3wrap{max-width:1080px;margin:0 auto}.h3page h1{font-size:clamp(28px,4vw,44px);line-height:1.08;margin:0 0 6px;letter-spacing:-.04em}.h3page h2{margin:0 0 12px;font-size:16px}
-  .h3head{border-bottom:1px solid color-mix(in srgb,currentColor 20%,transparent);margin-bottom:24px;padding:8px 0 20px;display:flex;justify-content:space-between;align-items:end;gap:12px}.h3page small,.h3meta{opacity:.72}
-  .h3grid{display:grid;grid-template-columns:minmax(240px,5fr) minmax(270px,7fr);gap:clamp(16px,3vw,40px)}.h3form{display:grid;gap:14px;align-content:start}.h3form label{display:grid;gap:5px;font-weight:600}
-  .h3page textarea,.h3page select,.h3page input,.h3page button,.h3page a{font:inherit}.h3page textarea,.h3page select,.h3page input{border:1px solid color-mix(in srgb,currentColor 28%,transparent);border-radius:5px;color:inherit;background:transparent;padding:9px;width:100%}.h3page select option{color:CanvasText;background:Canvas}
-  .h3advanced{border-block:1px solid color-mix(in srgb,currentColor 18%,transparent);padding-block:10px}.h3advanced summary{cursor:pointer;font-weight:600}.h3advanced label{margin-top:10px}.h3advanced small{display:block;margin-top:4px}
-  .h3page textarea{resize:vertical;min-height:130px}.h3options{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .h3page button,.h3page a{color:inherit;cursor:pointer}.h3page button{border:1px solid color-mix(in srgb,currentColor 25%,transparent);background:transparent;border-radius:5px;padding:7px 12px}
-  .h3page button:disabled{opacity:.45;cursor:default}.h3page .h3go{background:#a7e8c0;color:#112d20;border-color:#75ae8b;font-weight:700;padding:11px}.h3screen{background:#121b18;color:#bcd4c6;aspect-ratio:16/9;display:grid;place-items:center;border-radius:7px;overflow:hidden}.h3screen video{width:100%;height:100%;object-fit:contain}
-  .h3foot{margin-top:9px;display:flex;align-items:center;justify-content:space-between}.h3clips{display:flex;flex-wrap:wrap;gap:8px}.h3clips button[aria-pressed=true]{border-color:#489065;font-weight:700}
-  .h3collection{margin-top:28px;border-top:1px solid color-mix(in srgb,currentColor 17%,transparent);padding-top:18px}.h3msg{overflow-wrap:anywhere}.h3page :focus-visible{outline:2px solid #449765;outline-offset:3px}
-  .h3nav,.h3bar,.h3actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
-  .h3nav button[aria-pressed=true]{color:Canvas;background:CanvasText}.h3head{align-items:center}
-  .h3bar{margin:16px 0}.h3bar input[type=search],.h3bar input:not([type]){width:min(100%,300px)}
-  .h3bar label{display:flex;align-items:center;gap:6px}.h3privacy{margin-inline-start:auto}.h3privacy input{width:auto}.h3bar select{width:auto}
-  .h3import{position:relative;border:1px solid color-mix(in srgb,currentColor 25%,transparent);padding:7px 12px;border-radius:5px;cursor:pointer}.h3import input{position:absolute;inset:0;opacity:0;cursor:pointer}.h3import:focus-within{outline:2px solid #449765}
-  .h3count{opacity:.7;margin:14px 0}.h3cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(205px,100%),1fr));gap:24px 16px}
-  .h3card{position:relative;min-width:0}.h3card .h3open{display:grid;width:100%;text-align:start;padding:0;gap:5px;border:none}
-  .h3open strong{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.h3thumb,.h3frame{position:relative;display:grid;place-items:center;background:#141817;border-radius:8px;overflow:hidden;aspect-ratio:16/9;width:100%}
-  .h3thumb img,.h3frame video{width:100%;height:100%;object-fit:contain}.h3thumb img{object-fit:cover}
-  .h3triangle,.h3card .h3star{position:absolute;border:0;background:#111b;color:white;border-radius:99px}
-  .h3triangle{left:8px;bottom:8px;padding:1px 8px;font-size:11px}.h3card .h3star{top:8px;right:8px;width:30px;height:30px;padding:0;font-size:21px}
-  .h3empty{margin:35px 0;opacity:.78}.h3dialog{color:CanvasText;background:Canvas;border:1px solid color-mix(in srgb,currentColor 22%,transparent);border-radius:12px;width:min(680px,92vw);max-height:88vh;padding:18px;overflow:auto}
-  .h3dialog::backdrop{background:#0009}.h3dialog header{margin:0 0 12px}.h3actions{margin-top:12px}
-  .h3player .h3playbtn{position:absolute;font-size:24px;background:#101a;padding:10px 17px;border-radius:99px;color:white;border:1px solid #fff9}
-  .h3inline,.h3tool{display:grid;gap:6px;max-width:560px;margin:8px 0}.h3inline video,.h3tool video{max-width:100%;max-height:320px;border-radius:8px;background:#161818}.h3inline button{justify-self:start;cursor:pointer}.h3foot{gap:8px;flex-wrap:wrap}
-  @media(max-width:720px){.h3grid{grid-template-columns:1fr}.h3page{padding:16px}.h3head{align-items:center}}
-`;
 const clipId=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const posterUrl=id=>base+'poster?id='+encodeURIComponent(id);
-const clipTitle=clip=>clip.title || 'H3 · '+clip.id.slice(0,8);
-const dateLabel=time=>new Date(time).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
 // Electron's custom app scheme can return a poster yet stall on media range
 // requests. Read via the authenticated page origin and give Chromium a Blob
 // only when playback is requested. Revoke it when the player goes away.
@@ -124,7 +96,7 @@ function installChatPlayers(){
       entry.dispose();entry.wrap.remove();mounted.delete(link);
     }
     for(const link of document.querySelectorAll('a[href*="/h3-video/video"],a[href*="/videos/h3/"]')){
-      const id=idFor(link);if(!id || mounted.has(link))continue;
+      const id=idFor(link);if(!id || link.hasAttribute('download') || mounted.has(link))continue;
       const wrap=document.createElement('span');wrap.className='h3inline';
       const video=document.createElement('video');video.playsInline=true;video.preload='none';video.poster=posterUrl(id);
       const button=document.createElement('button');button.textContent='▶ 播放视频';button.type='button';
@@ -143,8 +115,6 @@ function installChatPlayers(){
 async function importBlob(blob,title,signal){
   const response=await fetch(base+'import',{method:'POST',headers:{'content-type':'video/mp4'},body:blob,signal});
   const value=await response.json();if(!response.ok)throw Error(value.error || '导入失败');
-  const storedTitle=title.replace(/\.mp4$/i,'').slice(0,120);
-  if(storedTitle && value.created)await api('mark',{id:value.id,field:'title',value:storedTitle});
   return value.id;
 }
 function DeliveredVideo({sessionId,file,readBytes}){
@@ -164,7 +134,7 @@ function DeliveredVideo({sessionId,file,readBytes}){
         const row=result.value;
         if((version!==undefined && version!==row.version) || row.offset!==offset)throw Error('读取期间文件发生变化');
         version=row.version;
-        if(row.bytes>256*1024*1024 || offset+row.data.byteLength>256*1024*1024)throw Error('较大文件请使用视频库中的「导入 MP4」');
+        if(row.bytes>256*1024*1024 || offset+row.data.byteLength>256*1024*1024)throw Error('该视频超过 256 MiB，请使用本机播放器打开');
         chunks.push(row.data);offset+=row.data.byteLength;
         if(row.eof)break;
         if(!row.data.byteLength)throw Error('原文件读取中断');
@@ -178,55 +148,68 @@ function DeliveredVideo({sessionId,file,readBytes}){
     error&&h('small',{role:'alert'},error));
 }
 
-function Library({clips,refresh,privacy,setPrivacy}){
-  const [filter,setFilter]=useState(privacy?'favorites':'all'),[query,setQuery]=useState(''),[limit,setLimit]=useState(24);
-  const [current,setCurrent]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[draft,setDraft]=useState('');
-  const modal=useRef(null);
-  const groups=[...(privacy?[]:[['all','全部作品']]),['favorites','收藏'],...(privacy?[['private','隐私视频库']]:[]),['archive','归档'],['trash','回收站']];
-  const category=c=>filter==='archive'||filter==='trash'?c.folder===filter:
-    c.folder==='library' && (filter==='all'||(filter==='favorites'?c.favorite:!c.favorite));
-  const filtered=clips.filter(c=>category(c) && (clipTitle(c)+' '+c.id+' '+dateLabel(c.time)).toLowerCase().includes(query.trim().toLowerCase()));
-  const clip=clips.find(c=>c.id===current);
-  useEffect(()=>{if(current && !modal.current.open)modal.current.showModal();},[current]);
-  function close(){modal.current?.close();setCurrent('');setError('');}
-  async function mark(id,field,value){
-    setBusy(true);setError('');
-    try{await api('mark',{id,field,value});await refresh();}catch(e){setError(e.message);}finally{setBusy(false);}
+function Progress({id, sending, message, job}) {
+  const [live,setLive]=useState({});
+  const [elapsed,setElapsed]=useState(0);
+  useEffect(()=>{
+    const since=Number(localStorage.getItem(pendingKey+'.since')) || Date.now();
+    const tick=()=>setElapsed(Math.max(0,Math.floor((Date.now()-since)/1000)));
+    tick();
+    const timer=setInterval(tick,1000);
+    return ()=>clearInterval(timer);
+  },[id]);
+  useEffect(()=>{
+    if(sending || job?.status!=='running'){setLive({});return;}
+    let stopped=false,timer;
+    async function update(){
+      try{
+        const value=await api('progress',{id});
+        if(!stopped)setLive(value);
+      }catch{if(!stopped)setLive({});}
+      if(!stopped)timer=setTimeout(update,1200);
+    }
+    update();
+    return ()=>{stopped=true;clearTimeout(timer);};
+  },[id,sending,job?.status]);
+  const step=job?.status==='running' ? (live.stage?live:job.progress) : undefined;
+  const label=step?.stage || (job?.status==='queued' && job.position?'排队中 · 第 '+job.position+' 位':message);
+  return h('div',{className:'h3progress'},
+    h('div',{className:'h3row'},h('strong',{role:'status'},label || '准备任务'),
+      h('small',null,Math.floor(elapsed/60)+':'+String(elapsed%60).padStart(2,'0'))),
+    h('progress',{'aria-label':step?.stage || '视频生成',max:step?.max || 1,value:step?.max?step.value:undefined}),
+    step?.max && h('small',null,'当前节点 · '+step.value+' / '+step.max+' · '+Math.floor(step.value/step.max*100)+'%'),
+    h('small',null,'任务 ID · '+id));
+}
+
+function Device({pending,release}){
+  const [transport,setTransport]=useState('');
+  const [state,setState]=useState('');
+  const [note,setNote]=useState('');
+  useEffect(()=>{
+    let disposed=false;
+    api('target').then(v=>{if(!disposed)setTransport(v.transport);})
+      .catch(e=>{if(!disposed){setState('error');setNote(e.message);}});
+    return ()=>{disposed=true;};
+  },[]);
+  async function probe(){
+    setState('checking');setNote('');
+    try{
+      const result=await api('probe',{});
+      setState('online');setNote(result.device || '已连接');
+    }catch(e){setState('error');setNote(e.message);}
   }
-  function switchPrivacy(){setPrivacy(!privacy);setFilter(privacy?'all':'favorites');setLimit(24);}
-  return h('section',{className:'h3library','aria-label':'视频库'},
-    h('div',{className:'h3bar'},h('label',null,'筛选',h('select',{value:filter,'aria-label':'视频库筛选',onChange:e=>{setFilter(e.target.value);setLimit(24);}},groups.map(([id,label])=>h('option',{key:id,value:id},label)))),
-    h('input',{type:'search',value:query,placeholder:'搜索片名、日期或任务 ID','aria-label':'搜索视频',onChange:e=>{setQuery(e.target.value);setLimit(24);}}),
-    h('label',{className:'h3import'},busy?'正在处理…':'导入 MP4',h('input',{type:'file',accept:'video/mp4,.mp4',disabled:busy,onChange:async e=>{
-      const file=e.target.files[0];e.target.value='';if(!file)return;
-      setBusy(true);setError('');
-      try{const id=await importBlob(file,file.name);await refresh();setFilter(privacy?'private':'all');setQuery('');setCurrent(id);setDraft(file.name.replace(/\.mp4$/i,''));}catch(err){setError(err.message);}finally{setBusy(false);}
-    }})),
-    h('button',{onClick:()=>refresh().catch(e=>setError(e.message))},'刷新'),
-    h('label',{className:'h3privacy'},h('input',{type:'checkbox',checked:privacy,onChange:switchPrivacy}),'隐私模式')),
-    h('div',{className:'h3count'},groups.find(([id])=>id===filter)?.[1]+' · '+filtered.length+' 部'),
-    !current&&error&&h('p',{role:'alert'},error),
-    filtered.length?h('div',{className:'h3cards'},filtered.slice(0,limit).map(c=>h('article',{className:'h3card',key:c.id},
-      h('button',{className:'h3open','aria-label':'打开 '+clipTitle(c),onClick:()=>{setDraft(c.title);setCurrent(c.id);}},
-        h('span',{className:'h3thumb'},h('img',{src:posterUrl(c.id),loading:'lazy',alt:'',onError:e=>{e.currentTarget.hidden=true;}}),h('span',{className:'h3triangle','aria-hidden':true},'▶')),
-        h('strong',null,clipTitle(c)),h('small',null,dateLabel(c.time)+' · '+(c.bytes/1048576).toFixed(1)+' MB')),
-      h('button',{className:'h3star',disabled:busy,'aria-pressed':c.favorite,'aria-label':(c.favorite?'取消收藏 ':'收藏 ')+clipTitle(c),onClick:()=>mark(c.id,'favorite',!c.favorite)},c.favorite?'★':'☆')))):
-      h('p',{className:'h3empty'},query?'没有匹配的视频':filter==='favorites'&&privacy?'还没有收藏。打开「隐私视频库」，点击星标即可收藏。':'这里还没有视频。'),
-    filtered.length>limit&&h('button',{onClick:()=>setLimit(limit+24)},'加载更多'),
-    h('dialog',{ref:modal,className:'h3dialog',onClose:()=>setCurrent('')},clip&&h('div',null,
-      h('header',{className:'h3foot'},h('h2',null,clipTitle(clip)),h('button',{onClick:close},'关闭')),
-      h(Player,{id:clip.id,key:clip.id,title:clipTitle(clip)}),
-      h('div',{className:'h3bar'},h('input',{'aria-label':'片名',value:draft,maxLength:120,placeholder:'为作品命名',onChange:e=>setDraft(e.target.value)}),h('button',{disabled:busy||draft===clip.title,onClick:()=>mark(clip.id,'title',draft)},'保存片名')),
-      h('small',null,clip.id),h('div',{className:'h3actions'},
-        h('button',{disabled:busy,onClick:()=>mark(clip.id,'favorite',!clip.favorite)},clip.favorite?'取消收藏':'收藏'),
-        clip.folder!=='trash'&&h('button',{disabled:busy,onClick:()=>mark(clip.id,'folder',clip.folder==='archive'?'library':'archive')},clip.folder==='archive'?'取消归档':'归档'),
-        h('button',{disabled:busy,onClick:()=>mark(clip.id,'folder',clip.folder==='trash'?'library':'trash')},clip.folder==='trash'?'恢复到视频库':'移入回收站')),error&&h('p',{role:'alert'},error))));
+  return h('div',null,
+    h('header',{className:'h3head'},h('h1',null,'MiniMax H3'),
+      h('div',{className:'h3device'},
+        h('span',{className:'h3dot','data-state':state}),
+        ({local:'本机',ssh:'Windows · SSH','ssh-linux':'Linux · SSH'})[transport] || '待配置',
+        h('button',{onClick:probe,disabled:state==='checking'},state==='checking'?'检测中…':'检测连接'),
+        transport!=='ssh-linux' && h('button',{onClick:release,disabled:!!pending},'释放显卡'))),
+    note && h('p',{className:'h3msg',role:state==='error'?'alert':'status'},note),
+    transport==='ssh-linux' && h('p',{className:'h3notice'},'提示词与所选素材将发送至远端。关闭页面不会停止云服务器。'));
 }
 
 export function VideoPage() {
-  const [page,setPage]=useState('create');
-  const [privacy,setPrivacyState]=useState(()=>localStorage.getItem('h3-private-library')!=='off');
-  function setPrivacy(value){setPrivacyState(value);localStorage.setItem('h3-private-library',value?'on':'off');}
   const [prompt,setPrompt]=useState(''),[preset,setPreset]=useState('turbo480'),[seed,setSeed]=useState('');
   const [duration,setDuration]=useState('5');
   const [invalidRefs,setInvalidRefs]=useState(false),[refs,setRefs]=useState([]),[uploading,setUploading]=useState(false);
@@ -237,13 +220,9 @@ export function VideoPage() {
   const validDuration=Number.isFinite(seconds) && seconds>=1 && seconds<=15;
   const [pending,setPending]=useState(()=>localStorage.getItem(pendingKey)||'');
   const [sending,setSending]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState('');
-  const [clips,setClips]=useState([]),[selected,setSelected]=useState('');
+  const [job,setJob]=useState(null);
+  const [selected,setSelected]=useState(()=>localStorage.getItem('h3.last-preview') || '');
   const submitLock=useRef(false);
-  async function refresh() {
-    const items=await api('gallery'); setClips(items);
-    setSelected(old=>old && items.some(c=>c.id===old&&c.folder==='library')?old:'');
-  }
-  useEffect(()=>{refresh().catch(e=>setError(e.message));},[]);
   useEffect(()=>{
     if(!pending || sending) return;
     let stopped=false, timer;
@@ -251,15 +230,15 @@ export function VideoPage() {
       try{
         const job=await api('status',{id:pending});
         if(stopped)return;
-        const timing=job.frames ? ' · '+job.frames+' 帧 · '+job.actual_seconds.toFixed(2)+' 秒' : '';
-        setError(''); setMessage((labels[job.status] || job.status)+timing);
+        const timing=job.frames ? ' · '+job.frames+' 帧 · '+Number(job.actual_seconds).toFixed(2)+' 秒' : '';
+        setJob(job); setError(job.status==='unknown'?job.message || '暂时无法确认任务，请核对服务日志。':''); setMessage((labels[job.status] || job.status)+timing);
         if(job.status==='complete' || job.status==='failed'){
           localStorage.removeItem(pendingKey); setPending('');
           if(job.status==='failed')setError(job.message || '生成失败');
-          else{setSelected(pending);await refresh();}
+          else{localStorage.setItem('h3.last-preview',pending);setSelected(pending);}
           return;
         }
-      }catch(e){if(!stopped)setError(e.message);}
+      }catch(e){if(!stopped){setJob(null);setMessage('等待重新连接');setError(e.message);}}
       if(!stopped)timer=setTimeout(poll,4500);
     }
     poll();return ()=>{stopped=true;clearTimeout(timer);};
@@ -283,9 +262,11 @@ export function VideoPage() {
     }catch(e){setInvalidRefs(true);setRefs([]);setError(e.message);}finally{setUploading(false);}
   }
   async function generate(){
-    if(submitLock.current || pending || !prompt.trim() || !validDuration || !validSteps)return;
+    if(uploading || invalidRefs || submitLock.current || pending || !prompt.trim() || !validDuration || !validSteps)return;
     if(seed!=='' && (!Number.isInteger(Number(seed)) || Number(seed)<0 || Number(seed)>2147483647)){setError('种子范围为 0–2147483647');return;}
-    submitLock.current=true;setSending(true);setError('');setMessage('正在连接 H3…');
+    submitLock.current=true;setJob(null);
+    localStorage.setItem(pendingKey+'.since',String(Date.now()));
+    setSending(true);setError('');setMessage('正在连接 H3…');
     const id=crypto.randomUUID();localStorage.setItem(pendingKey,id);setPending(id);
     try{await api('generate',{id,prompt,preset,reference_images:refs.map(r=>r.id),duration_seconds:seconds,...(aspect?{aspect}:{}),...(quality && steps!==''?{steps:Number(steps)}:{}),...(seed!==''?{seed:Number(seed)}:{})});setMessage('已提交');}
     catch(e){setError(e.message);setMessage('可按任务 ID 查询提交结果');}
@@ -293,28 +274,37 @@ export function VideoPage() {
   }
   async function release(){setError('');try{const r=await api('release',{});setMessage(({released:'显卡已释放，可切回 Qwen 生图。',busy:'队列或视频调度器仍在使用显卡。',shared:'当前没有由本插件启动的工作台。'})[r.status] || r.message);}catch(e){setError(e.message);}}
   return h('main',{className:'h3page'},h('div',{className:'h3wrap'},
-    h('header',{className:'h3head'},h('div',null,h('h1',null,'视频'),h('span',{className:'h3meta'},'MiniMax H3')),h('nav',{className:'h3nav','aria-label':'视频导航'},[['create','创作'],['library','视频库']].map(([id,label])=>h('button',{key:id,'aria-pressed':page===id,onClick:()=>setPage(id)},label))),page==='create'&&h('button',{onClick:release,disabled:!!pending},'释放显卡')),
-    page==='library'&&error&&h('p',{role:'alert'},error),
-    page==='library'&&h(Library,{clips,refresh,privacy,setPrivacy}),
-    h('div',{hidden:page!=='create'},
-    h('div',{className:'h3grid'},h('section',{className:'h3form'},
-      h('label',null,'画面与声音',h('textarea',{value:prompt,maxLength:12000,onChange:e=>setPrompt(e.target.value),placeholder:'描述主体、动作、镜头和环境声…'})),
-      h('label',null,'人物 / 参考图（可选，最多 9 张）',h('input',{type:'file',accept:'image/jpeg,image/png,image/webp',multiple:true,disabled:uploading||sending,onChange:e=>loadRefs(Array.from(e.target.files))})),
+    h(Device,{pending,release}),
+    h('div',{className:'h3grid'},
+      h('section',{className:'h3monitor'},
+        h('div',{className:'h3row'},h('h2',null, pending && selected?'上次成片':'成片预览'),
+          selected?h('button',{onClick:()=>{localStorage.removeItem('h3.last-preview');setSelected('');}},'清除预览'):h('small',null,'MP4 · 24 fps')),
+        clipId.test(selected)?h(Player,{key:selected,id:selected,title:'成片预览'}):
+          h('div',{className:'h3screen'},h('div',null,h(Clapperboard,{size:34,strokeWidth:1.5}),
+            h('span',null,pending?'任务进行中':'完成后在这里预览'),
+            !pending && h('small',null,'从描述开始，或添加参考图'))),
+        pending?h(Progress,{key:pending,id:pending,sending,message,job}):
+          message && h('div',{className:'h3msg',role:'status'},message),
+        error && h('div',{className:'h3msg',role:'alert'},error),
+        pending && !sending && error && h('button',{onClick:()=>{
+          localStorage.removeItem(pendingKey);setPending('');setError('');
+          setMessage('已停止跟踪，未取消远端任务。可在对话中查询 '+pending);
+        }},'停止跟踪此任务')),
+      h('section',{className:'h3form'},
+      h('label',null,h('span',{className:'h3row'},'画面与声音',h('small',null,prompt.length+' / 12000')),h('textarea',{value:prompt,maxLength:12000,onChange:e=>setPrompt(e.target.value),placeholder:'描述主体、动作、镜头和环境声…'})),
+      h('label',{className:'h3pick'},h(ImagePlus,{size:20}),'添加参考图',h('small',null,'最多 9 张 · 每张 16 MiB 以内'),h('input',{type:'file',accept:'image/jpeg,image/png,image/webp',multiple:true,disabled:uploading||sending,onChange:e=>loadRefs(Array.from(e.target.files))})),
       (invalidRefs || refs.length>0) && h('button',{onClick:e=>{e.currentTarget.parentElement.querySelector('input[type=file]').value='';setRefs([]);setInvalidRefs(false);setError('');},disabled:uploading},'清空参考图'),
       uploading && h('small',null,'正在导入参考图…'),
       refs.length>0 && h('small',null,refs.map((r,i)=>'<Picture '+(i+1)+'> '+r.name).join(' · ')),
-      h('label',null,'生成档位',h('select',{value:preset,onChange:e=>setPreset(e.target.value)},modes.filter(([id])=>!refs.length||id.startsWith('quality')).map(([id,label])=>h('option',{key:id,value:id},label)))),
+      h('div',{className:'h3fields'},h('label',null,'生成档位',h('select',{value:preset,onChange:e=>setPreset(e.target.value)},modes.filter(([id])=>!refs.length||id.startsWith('quality')).map(([id,label])=>h('option',{key:id,value:id},label)))),
+      h('label',null,'单镜时长（秒）',h('input',{type:'number',min:1,max:15,step:'any',value:duration,onChange:e=>setDuration(e.target.value),'aria-invalid':!validDuration}))),
       h('details',{className:'h3advanced'},h('summary',null,'高级设置'),
         h('label',null,'画幅',h('select',{value:aspect,onChange:e=>setAspect(e.target.value)},
           [['','跟随工作流'],['landscape','横屏'],['portrait','竖屏'],['square','方形']].map(([id,title])=>h('option',{key:id,value:id},title)))),
         h('label',null,'采样步数',h('input',{type:'number',min:4,max:50,step:1,disabled:!quality,value:quality?steps:'8',placeholder:'工作流默认（内置 20 步）',onChange:e=>setSteps(e.target.value),'aria-invalid':!validSteps})),
         h('small',null,quality?'4–50 步。步数越高通常越慢，可固定种子比较效果。':'内置 Turbo 使用 8 步蒸馏采样。选择质量档可调整步数。'),
         h('label',null,'随机种子',h('input',{type:'number',min:0,max:2147483647,value:seed,onChange:e=>setSeed(e.target.value),placeholder:'自动'})),h('small',null,'留空自动抽取；填写 0–2147483647 可复用同一随机输入。')),
-      h('label',null,'单镜时长（秒）',h('input',{type:'number',min:1,max:15,step:'any',value:duration,onChange:e=>setDuration(e.target.value),'aria-invalid':!validDuration})),
-      h('small',null,validDuration?'24 fps · 帧数按 H3 支持的长度向上对齐':'请输入 1–15 秒'),h('button',{className:'h3go',onClick:generate,disabled:uploading||invalidRefs||!validDuration||!validSteps||!prompt.trim()||!!pending||sending},pending?'正在处理…':'生成视频'),
-      h('div',{className:'h3msg',role:'status'},message),error && h('div',{className:'h3msg',role:'alert'},error),
-      pending && h('small',null,'任务 ',pending),pending && !sending && error && h('button',{onClick:()=>{localStorage.removeItem(pendingKey);setPending('');setMessage('已停止跟踪；原任务可在对话中按 ID 查询。');}},'停止跟踪此任务')),
-      h('section',null,h('h2',null,'成片预览'),selected?h(Player,{key:selected,id:selected,title:'成片预览'}):h('div',{className:'h3screen'},'完成后可在这里播放'))))));
+      h('small',null,validDuration?'预计 '+(5+17*Math.ceil((seconds*24-5)/17))+' 帧 · 时长按 H3 规格向上对齐':'请输入 1–15 秒'),h('button',{className:'h3go',onClick:generate,disabled:uploading||invalidRefs||!validDuration||!validSteps||!prompt.trim()||!!pending||sending},h(Sparkles,{size:16}),pending?'正在处理…':'生成视频')))));
 }
 export function installVideoPlayers(ctx) {
   ctx.effect(()=>installChatPlayers(),'H3 chat players');

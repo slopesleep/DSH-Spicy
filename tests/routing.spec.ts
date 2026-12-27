@@ -1,3 +1,4 @@
+// Modified by slopesleep for the DSH-Spicy cloud fork. See NOTICE.
 import { test, expect, vi } from "vitest";
 // The DSH registry is supplied by the host; exercise our tool body and projections here.
 vi.mock("@deepseek-ai/dsh-tools", () => ({ defineTool: (options: unknown) => options }));
@@ -41,7 +42,7 @@ test("single task recovery works offline, retains flags, rejects path escapes an
     await mkdir(join(dir, "trash"));
     await rename(join(dir, "images", id), join(dir, "trash", id));
     expect(await readJob(dir, id)).toMatchObject({ deleted: true, favorite: true });
-    await symlink(join(dir, "trash", id), join(dir, "images", "a".repeat(32)));
+    await symlink(join(dir, "trash", id), join(dir, "images", "a".repeat(32)), process.platform === "win32" ? "junction" : "dir");
     await expect(readJob(dir, "a".repeat(32))).rejects.toThrow("路径");
   } finally { await rm(dir, { recursive: true, force: true }); }
 });

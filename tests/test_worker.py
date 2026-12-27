@@ -1,3 +1,4 @@
+# Modified by slopesleep for the DSH-Spicy cloud fork. See NOTICE.
 import importlib.util, json, tempfile, threading, time, unittest, types, sys
 from unittest.mock import patch
 from pathlib import Path
@@ -124,7 +125,12 @@ class Tests(unittest.TestCase):
     def test_reference_cannot_escape_gallery(self):
         source=self.root/'images'/('c'*32);source.mkdir(parents=True)
         outside=self.root/'private.png';outside.write_bytes(b'\x89PNG\r\n\x1a\nsecret')
-        (source/'image.png').symlink_to(outside)
+        try:
+            (source/'image.png').symlink_to(outside)
+        except OSError as error:
+            if getattr(error, "winerror", None) == 1314:
+                self.skipTest("Windows file symlink privilege unavailable")
+            raise
         w.atomic_json(source/'job.json',dict(id='c'*32,status='complete'))
         with self.assertRaises(ValueError):self.q.submit({**self.payload(),'source_image_id':'c'*32})
     def test_advanced_parameters_are_not_silently_dropped(self):
@@ -162,7 +168,13 @@ class Tests(unittest.TestCase):
         self.assertNotEqual(adapted,w.engine_key(job))
         outside=self.root/'outside.safetensors';outside.write_bytes(b'fixture')
         with self.assertRaises(ValueError):self.q.submit({**self.payload('f'*32),'lora_paths':[str(outside)]})
-        link=lora.parent/'escaped.safetensors';link.symlink_to(outside)
+        link=lora.parent/'escaped.safetensors'
+        try:
+            link.symlink_to(outside)
+        except OSError as error:
+            if getattr(error, "winerror", None) == 1314:
+                self.skipTest("Windows file symlink privilege unavailable")
+            raise
         with self.assertRaises(ValueError):self.q.submit({**self.payload('f'*32),'lora_paths':[str(link)]})
 
     def test_mask_black_pixels_are_source_and_white_are_generated(self):

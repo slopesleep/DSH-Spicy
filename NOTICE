@@ -35,3 +35,12 @@ H3 media integration incorporates the MIT-licensed dsh-comfyui client and a
 Comfy-Org workflow template. See video/vendor/*/LICENSE. The character card
 library is adapted from erdinoral/minimax-h3-studio under MIT. The upstream
 revision and license are in film/upstream_h3studio/.
+
+Modified distribution: slopesleep/DSH-Spicy, 3.1.4-cloud.1.
+Based on kingcharleslzy-ai/DSH-Spicy at c7505df (Apache-2.0).
+Changes include a simplified creation workspace, removal of library controls,
+job-specific progress, Linux SSH support, an optional GCE idle guard,
+fork-specific package and update metadata, tests and documentation.
+Upstream authors do not endorse this distribution.
+package.json and package-lock.json were modified to identify this fork.
+The original license and all upstream attribution notices are retained.

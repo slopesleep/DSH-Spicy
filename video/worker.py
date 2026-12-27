@@ -1,5 +1,7 @@
-"""Run on the Windows GPU host via SSH. Only the four installed H3 presets are selectable."""
+# Modified by slopesleep for the DSH-Spicy cloud fork. See NOTICE.
+"""Run on the Windows or Linux GPU host via SSH. Only the four installed H3 presets are selectable."""
 import os
+from contextlib import contextmanager
 import hashlib
 import json
 import shutil
@@ -98,6 +100,20 @@ def state_path(job_id):
     return STATE / (job_id + ".json")
 
 
+@contextmanager
+def submit_lock():
+    # Never block the polling process behind another cold start.
+    with (STATE / "submit.lock").open("a+b") as lock:
+        lock.seek(0)
+        if os.name == "nt":
+            import msvcrt
+            msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        yield
+
+
 def submit(args):
     job_id = args["id"]
     path = state_path(job_id)
@@ -117,11 +133,7 @@ def submit(args):
     node("RandomNoise")["noise_seed"] = state["seed"]
     node("SaveVideo")["filename_prefix"] = f"dsh-h3-video/{job_id}"
     STATE.mkdir(parents=True, exist_ok=True)
-    # Serialise cold starts and registration; Windows releases the lock on process exit.
-    import msvcrt
-    with (STATE / "submit.lock").open("a+b") as lock:
-        lock.seek(0)
-        msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+    with submit_lock():
         if path.exists():
             return json.loads(path.read_text())
         state["port"] = service()
@@ -129,7 +141,10 @@ def submit(args):
             raise ValueError("Workspace changed during reference upload. Retry the same job.")
         save(path, state)
         try:
-            result = api(state["port"], "/prompt", {"prompt_id": job_id, "prompt": workflow})
+            payload = {"prompt_id": job_id, "prompt": workflow}
+            if args.get("observe"):
+                payload["client_id"] = job_id
+            result = api(state["port"], "/prompt", payload)
         except RuntimeError as exc:
             state.update(status="failed", message=str(exc))
             save(path, state)
@@ -153,8 +168,9 @@ def status(job_id):
     if not row:
         queue = api(port, "/queue")
         for key, label in (("queue_running", "running"), ("queue_pending", "queued")):
-            if any(item[1] == job_id for item in queue[key]):
-                return {**state, "status": label}
+            for position, item in enumerate(queue[key], 1):
+                if item[1] == job_id:
+                    return {**state, "status": label, "position": position}
         return {**state, "status": "unknown", "message": "Job absent from queue and history; check the server log."}
     result = row["status"]
     if result["status_str"] == "error":
@@ -184,13 +200,10 @@ def status(job_id):
 
 def release():
     import psutil
-    import msvcrt
     marker = STATE / "started.json"
     if not marker.exists():
         return {"status": "shared", "message": "No plugin-started service to release."}
-    with (STATE / "submit.lock").open("a+b") as lock:
-        lock.seek(0)
-        msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+    with submit_lock():
         owner = json.loads(marker.read_text())
         if not psutil.pid_exists(owner["pid"]):
             marker.unlink()
@@ -225,7 +238,15 @@ def main(args):
     STATE = Path(CONFIG.get("stateDir", STUDIO / "user" / "dsh-h3-video"))
     OUTPUT = Path(CONFIG.get("outputDir", STUDIO / "output")) / "dsh-h3-video"
     PORT = CONFIG.get("port", 8188)
+    if args["op"] == "probe":
+        if not listening(PORT):
+            raise ValueError("ComfyUI is offline. Check the workspace.")
+        stats = api(PORT, "/system_stats")
+        devices = stats.get("devices", [])
+        return {"online": True, "device": devices[0].get("name", "") if devices else ""}
     if args["op"] == "release":
+        if os.name != "nt":
+            return {"status": "shared", "message": "External Linux service. VM remains running."}
         return release()
     if args["op"] == "prepare":
         path = state_path(args["id"])

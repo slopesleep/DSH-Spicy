@@ -1,12 +1,13 @@
+// Modified by slopesleep for the DSH-Spicy cloud fork. See NOTICE.
 import {imageType,limit} from './references.js';
 import { createReadStream } from 'node:fs';
-import {listClips,setMark,poster,compatibleVideo,importVideo} from './library.js';
+import {poster,compatibleVideo,importVideo} from './library.js';
 import { stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 
-export function registerStudio(ctx, { videos, uuid, submitVideo, collect, release }) {
-  for (const route of ['gallery','mark','poster','video','preview','import','generate','status','release','reference']) {
+export function registerStudio(ctx, { videos, uuid, submitVideo, collect, release, target, probe, snapshot }) {
+  for (const route of ['target','probe','progress','poster','video','preview','import','generate','status','release','reference']) {
     ctx.effect(() => ctx.webServer.register({
       kind: 'exact', path: '/api/h3-video/' + route,
       async handler(req, res) {
@@ -15,9 +16,7 @@ export function registerStudio(ctx, { videos, uuid, submitVideo, collect, releas
           res.end(JSON.stringify(value));
         };
         try {
-          if (route === 'gallery' && req.method === 'GET') {
-            return json(200,await listClips(videos,uuid));
-          }
+          if (route === 'target' && req.method === 'GET') return json(200,await target());
           if ((route === 'video' || route === 'poster' || route === 'preview') && ['GET','HEAD'].includes(req.method)) {
             const id = new URL(req.url,'http://localhost').searchParams.get('id');
             if (!uuid.test(id || '')) return json(400,{error:'任务 ID 无效'});
@@ -62,15 +61,16 @@ export function registerStudio(ctx, { videos, uuid, submitVideo, collect, releas
             const attachment = await ctx.attachments.saveImage({data,mediaType,name:'reference.'+mediaType.slice(6)});
             return json(200,{id:attachment.attachmentId});
           }
-          if(req.method !== 'POST' || !['generate','status','release','mark'].includes(route)) return json(405,{error:'请求方法无效'});
+          if(req.method !== 'POST' || !['generate','status','release','probe','progress'].includes(route)) return json(405,{error:'请求方法无效'});
           if(req.headers['content-type']?.split(';')[0] !== 'application/json') return json(415,{error:'需要 JSON 请求'});
           if(req.headers['sec-fetch-site']==='cross-site') return json(403,{error:'来源无效'});
           const chunks = []; let count = 0;
           for await (const chunk of req) { count += chunk.length; if(count>65536) return json(413,{error:'描述过长'}); chunks.push(chunk); }
           const data=JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
-          if(route === 'mark'){await setMark(videos,uuid,data);return json(200,{ok:true});}
+          if(route === 'probe') return json(200,await probe());
           if(route === 'release') return json(200,await release());
           if(!uuid.test(data.id || '')) return json(400,{error:'任务 ID 无效'});
+          if(route === 'progress') return json(200,snapshot(data.id) || {});
           if(route === 'status') return json(200,await collect(data.id,undefined,0));
           const job=await submitVideo(data,data.id);
           return json(202,{id:job.id,status:job.status || 'queued',frames:job.frames,actual_seconds:job.actual_seconds});
